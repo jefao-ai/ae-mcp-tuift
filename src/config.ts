@@ -237,7 +237,7 @@ const DEFAULT_AE_PATHS_DARWIN = [
 /** Year of an "Adobe After Effects 2025" / "Adobe After Effects (Beta)" folder; Beta sorts last. */
 function aeFolderYear(name: string): number {
   const m = /^Adobe After Effects (\d{4})\b/.exec(name);
-  return m ? Number(m[1]) : /^Adobe After Effects/.test(name) ? 0 : -1;
+  return m ? Number(m[1]) : name.startsWith("Adobe After Effects") ? 0 : -1;
 }
 
 /** Newest After Effects found in the standard install folders, any version (2021, 2025, 2027, Beta…). */
@@ -249,7 +249,7 @@ export function scanAfterFxInstalls(platform: NodeJS.Platform = process.platform
           .filter((r): r is string => !!r)
           .map((r) => path.join(r, "Adobe"));
   const hits: { year: number; exe: string }[] = [];
-  for (const root of [...new Set(roots)]) {
+  for (const root of new Set(roots)) {
     let names: string[] = [];
     try {
       names = readdirSync(root);
@@ -284,7 +284,12 @@ function queryRunningAfterFxWin32(): string | null {
   try {
     const r = spawnSync(
       "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", "(Get-Process AfterFX -ErrorAction SilentlyContinue | Select-Object -First 1).Path"],
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "(Get-Process AfterFX -ErrorAction SilentlyContinue | Select-Object -First 1).Path",
+      ],
       { encoding: "utf8", windowsHide: true, timeout: 8000 },
     );
     const p = (r.stdout || "").trim();
@@ -305,7 +310,10 @@ export function resolveAfterFxPath(platform: NodeJS.Platform = process.platform)
     if (env && existsSync(env)) return env;
   }
   // Any installed version: the one already running wins, then the newest folder found.
-  const found = platform === "win32" ? runningAfterFxWin32() ?? scanAfterFxInstalls(platform) : scanAfterFxInstalls(platform);
+  const found =
+    platform === "win32"
+      ? (runningAfterFxWin32() ?? scanAfterFxInstalls(platform))
+      : scanAfterFxInstalls(platform);
   if (found) return found;
   const candidates = platform === "darwin" ? DEFAULT_AE_PATHS_DARWIN : DEFAULT_AE_PATHS_WIN32;
   for (const candidate of candidates) {
@@ -457,7 +465,9 @@ export function resolveBridgeExecutable(platform: NodeJS.Platform = process.plat
   // Opt-in only (AE_MCP_NOUI_ONLY=1): for a machine whose After Effects crashes with its UI open,
   // refuse to drive the windowed app and point to the headless (-noui) route instead.
   if (platform === "win32" && process.env.AE_MCP_NOUI_ONLY === "1") {
-    throw new Error("O conector não pode abrir a interface do After Effects neste PC (AE_MCP_NOUI_ONLY=1). Execute a montagem com rodar-noui.ps1 (vaga da fila, AfterFX -m -noui); se falhar, informe a falha.");
+    throw new Error(
+      "O conector não pode abrir a interface do After Effects neste PC (AE_MCP_NOUI_ONLY=1). Execute a montagem com rodar-noui.ps1 (vaga da fila, AfterFX -m -noui); se falhar, informe a falha.",
+    );
   }
   return resolveAfterFxPath(platform);
 }
