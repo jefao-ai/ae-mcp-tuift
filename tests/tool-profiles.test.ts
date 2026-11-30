@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/operations/index.js";
 import { ALL_TOOLS } from "../src/tools/index.js";
 import { CORE_TOOLS, inProfile, toolProfile } from "../src/tools/profile.js";
+import { skillsAvailable } from "../src/tuift/skills.js";
 import { programFailure, run } from "../src/tuift/common.js";
 import { McpTestClient } from "./harness.js";
 
@@ -51,9 +52,12 @@ describe("mcp server, AE_MCP_TOOLS=all (default)", () => {
 
   it("registers every tool except ae_docs, which waits for TUIFT_DOCS_DIR", async () => {
     const got = names(await client.listTools());
+    // The skill tools only register when the skills manifest is installed (not on a clean CI runner).
+    const skills = skillsAvailable();
     expect(got).toEqual(
       ALL_TOOLS.map((t) => t.name)
         .filter((n) => n !== "ae_docs")
+        .filter((n) => skills || (n !== "ae_get_skill" && n !== "ae_get_skill_asset"))
         .toSorted(),
     );
   });
