@@ -76,12 +76,6 @@ function guarda() {
   return () => { ativo = false; return revividas; };
 }
 
-function reabrir0() {
-  const r = spawnSync(process.execPath, [path.join(ROOT, "scripts/tuift-call.mjs"), "ae_do",
-    JSON.stringify({ operation: "eval.run", args: { code: `app.project.close(CloseOptions.DO_NOT_SAVE_CHANGES); app.open(new File("${FIXTURE}")); return app.project.numItems;` } })],
-    { env: { ...process.env, AE_MCP_INSTANCE: INST, AE_MCP_ENABLE_EVAL: "1" }, encoding: "utf8", timeout: 120000 });
-  if (!/"ok": true/.test(r.stdout)) throw new Error("não reabriu o projeto: " + r.stdout + r.stderr);
-}
 function reabrir() {
   const r = evalAE(`app.project.close(CloseOptions.DO_NOT_SAVE_CHANGES); app.open(new File("${FIXTURE}")); app.project.save(new File("${TRABALHO}")); return app.project.numItems;`);
   if (!/"ok": true/.test(r.stdout)) throw new Error("não reabriu o projeto: " + r.stdout + r.stderr);
