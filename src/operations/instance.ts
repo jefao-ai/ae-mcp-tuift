@@ -23,7 +23,7 @@ import {
   HEARTBEAT_STALE_MS,
   instanceDirFor,
   rejectedOutputPath,
-  resolveAfterFxPath,
+  resolveBridgeExecutable,
   sanitizeInstanceId,
 } from "../config.js";
 import { jsxFail, jsxVal, registerOp } from "../registry.js";
@@ -43,6 +43,7 @@ import {
   listInstances,
   readInstance,
 } from "../transport/instances.js";
+import { hiddenFromEnv, hideAeWindows } from "../transport/autostart.js";
 import { buildInstanceLaunchPlan } from "../transport/launcher.js";
 
 const INSTALL_CMD = AGENT_INSTALL_CMD;
@@ -159,6 +160,14 @@ registerOp({
       description: `How long to wait for the instance to register (default ${DEFAULT_START_TIMEOUT_MS}).`,
       required: false,
     },
+    {
+      name: "hidden",
+      type: "boolean",
+      description:
+        "Windows: hide the new instance's window once its agent has registered (default true; AE_MCP_HIDDEN=0 " +
+        "changes the default). The window shows while it boots — hiding earlier stops the agent from registering.",
+      required: false,
+    },
   ],
   toJsx: () => nodeOnly("instance.start"),
   async run(args, transport) {
@@ -219,7 +228,7 @@ registerOp({
 
     let exe: string;
     try {
-      exe = resolveAfterFxPath();
+      exe = resolveBridgeExecutable();
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err), { errorCode: "AE_NOT_FOUND" });
     }
@@ -296,6 +305,14 @@ registerOp({
       );
     }
 
+    // Hide only AFTER the agent registered: hiding (or minimizing) earlier
+    // leaves the agent unregistered or crashes AE (see transport/autostart.ts).
+    const hide =
+      process.platform === "win32" &&
+      (typeof args.hidden === "boolean" ? args.hidden : hiddenFromEnv());
+    const hiddenWindows =
+      hide && typeof child.pid === "number" ? await hideAeWindows([child.pid]) : [];
+
     let opened: { file: string; numItems: number } | null = null;
     if (projectToOpen !== null) {
       const res = await transport.execute({
@@ -326,6 +343,7 @@ registerOp({
       instance: name,
       pid: aePid === null ? null : (child.pid ?? null),
       startupMs: Date.now() - launchedAt,
+      hidden: hiddenWindows.length > 0,
       project: opened,
       // Forward slashes, like every other path this server reports.
       copiedFrom: copiedFrom === null ? null : copiedFrom.replace(/\\/g, "/"),

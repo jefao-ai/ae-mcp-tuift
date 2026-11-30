@@ -69,35 +69,39 @@ Sizes are the JSON of the `tools/list` answer, tokens at 3.5 to 4 characters eac
 
 ## Environment variables
 
-| Variable                                                           | Meaning                                                                                                                                 |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `AE_MCP_TOOLS`                                                     | `core` or `all` (default). An unknown value falls back to `all` and says so on stderr.                                                  |
-| `AE_MCP_EXE`                                                       | Full path of `AfterFX.exe` (Windows) or the `.app` (macOS). Default: the newest of 2026, 2025, 2024 in the standard location.           |
-| `AE_MCP_READONLY`, `AE_MCP_ALLOW_CATEGORIES`, `AE_MCP_ENABLE_EVAL` | Safety switches above.                                                                                                                  |
-| `AE_MCP_INSTANCE`                                                  | Default instance when several After Effects run (`AfterFX.exe -m`); needs the resident agent (`node dist/index.js install-agent`).      |
-| `AE_MCP_RUNTIME_DIR`                                               | Moves the IPC mailbox (default `<temp>/mcp-aftereffects/runtime`). Re-run `install-agent` after changing it.                            |
-| `TUIFT_HOUSE_STYLE`                                                | Your own house-style JSON instead of `kit/estilo-da-casa.json` (springs, curves, drift, stagger, review and render numbers).            |
-| `TUIFT_LESSONS`                                                    | Your own lessons file instead of `kit/licoes.jsonl`. `ae_lessons add` writes to it, so point it somewhere writable and durable.         |
-| `TUIFT_REVIEW_RULES`                                               | Optional JSON with your review rules and decided cases for `ae_avaliar_render` (default: none).                                         |
-| `TUIFT_DOCS_DIR`                                                   | Folder holding your clones of the docsforadobe After Effects scripting and expression guides. Without it `ae_docs` is not registered.   |
-| `TUIFT_FFMPEG`, `TUIFT_FFPROBE`, `TUIFT_PYTHON`                    | Full paths of the outside programs when they are not on `PATH`.                                                                         |
-| `TUIFT_PLAYWRIGHT_ROOT`                                            | Folder containing `node_modules/playwright`, for `ae_capturar_movimento_web`.                                                           |
-| `TUIFT_WORK_DIR`                                                   | Where checkpoints, contact sheets and render jobs go (default `<temp>/ae-mcp-tuift`).                                                   |
-| `TUIFT_GAME_PROCESSES`                                             | Comma-separated process names (without `.exe`); while one runs, the render uses one chunk at a time and half the threads. Default: off. |
-| `TUIFT_RENDER_INPROCESS`, `TUIFT_RENDER_KILL_GB`                   | Render inside the server process instead of a detached worker; free-RAM floor (GB) under which the newest `aerender` is stopped.        |
+| Variable                                                           | Meaning                                                                                                                                                            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AE_MCP_TOOLS`                                                     | `core` or `all` (default). An unknown value falls back to `all` and says so on stderr.                                                                             |
+| `AE_MCP_EXE`                                                       | Full path of `AfterFX.exe` (Windows) or the `.app` (macOS). Default: the newest of 2026, 2025, 2024 in the standard location.                                      |
+| `AE_MCP_READONLY`, `AE_MCP_ALLOW_CATEGORIES`, `AE_MCP_ENABLE_EVAL` | Safety switches above.                                                                                                                                             |
+| `AE_MCP_INSTANCE`                                                  | Default instance when several After Effects run (`AfterFX.exe -m`); needs the resident agent (`node dist/index.js install-agent`).                                 |
+| `AE_MCP_AUTOSTART`                                                 | Windows: when a call finds no After Effects running, start one, wait for the resident agent and send the call to it. `0` turns it off. Default: on.                |
+| `AE_MCP_HIDDEN`                                                    | Windows: hide the window of an After Effects the server started (autostart and `instance.start`) once its agent has registered. `0` keeps it visible. Default: on. |
+| `AE_MCP_AUTOSTART_TIMEOUT_MS`                                      | How long autostart waits for the agent to register (default `120000`).                                                                                             |
+| `AE_MCP_RUNTIME_DIR`                                               | Moves the IPC mailbox (default `<temp>/mcp-aftereffects/runtime`). Re-run `install-agent` after changing it.                                                       |
+| `TUIFT_HOUSE_STYLE`                                                | Your own house-style JSON instead of `kit/estilo-da-casa.json` (springs, curves, drift, stagger, review and render numbers).                                       |
+| `TUIFT_LESSONS`                                                    | Your own lessons file instead of `kit/licoes.jsonl`. `ae_lessons add` writes to it, so point it somewhere writable and durable.                                    |
+| `TUIFT_REVIEW_RULES`                                               | Optional JSON with your review rules and decided cases for `ae_avaliar_render` (default: none).                                                                    |
+| `TUIFT_DOCS_DIR`                                                   | Folder holding your clones of the docsforadobe After Effects scripting and expression guides. Without it `ae_docs` is not registered.                              |
+| `TUIFT_FFMPEG`, `TUIFT_FFPROBE`, `TUIFT_PYTHON`                    | Full paths of the outside programs when they are not on `PATH`.                                                                                                    |
+| `TUIFT_PLAYWRIGHT_ROOT`                                            | Folder containing `node_modules/playwright`, for `ae_capturar_movimento_web`.                                                                                      |
+| `TUIFT_WORK_DIR`                                                   | Where checkpoints, contact sheets and render jobs go (default `<temp>/ae-mcp-tuift`).                                                                              |
+| `TUIFT_GAME_PROCESSES`                                             | Comma-separated process names (without `.exe`); while one runs, the render uses one chunk at a time and half the threads. Default: off.                            |
+| `TUIFT_RENDER_INPROCESS`, `TUIFT_RENDER_KILL_GB`                   | Render inside the server process instead of a detached worker; free-RAM floor (GB) under which the newest `aerender` is stopped.                                   |
 
 ## What is in the box
 
 - **Upstream tools:** `ae_project_info`, `ae_comp_info`, `ae_layer_info`, `ae_version_info`, `ae_render_frame`, `ae_save_project`, `ae_project_export_json`, `ae_project_import_json`, `ae_catalog`, `ae_do` (229 operations, 230 with `eval.run`, across layers, keyframes, effects, masks, shapes, text, comps, project, rendering, instances), `ae_context`.
 - **House tools:** `ae_see` (contact sheet you can look at), `ae_review_motion` (human or robotic motion), `ae_plano_check` (check the scene plan before building), `ae_expressions_check`, `ae_sound_cues` and `ae_place_sfx`, `ae_beats`, `ae_checkpoint`, `ae_render_video` and `ae_render_status` (chunked background render), `ae_avaliar_render`, `ae_lessons`, the two web-capture tools, `ae_docs`.
 - **House operations** in `ae_do`: `tuift.mola`, `tuift.entrada`, `tuift.saida`, `tuift.stagger`, `tuift.vivo`, `tuift.camera_viva`, `tuift.curva`, `tuift.cena`, `tuift.morph`, plus `project.collect` and `footage.relink`. Their numbers come from `kit/estilo-da-casa.json`.
-- **Lessons:** `kit/licoes.jsonl` holds 58 After Effects gotchas. When a tool call fails, the lessons whose pattern matches the error are appended to it.
+- **Lessons:** `kit/licoes.jsonl` holds 60 After Effects gotchas. When a tool call fails, the lessons whose pattern matches the error are appended to it.
 
 Details of the transport, the ExtendScript rules and how to add an operation are in [CONTRIBUTING.md](./CONTRIBUTING.md). The Portuguese guide to the house tools is [README.pt-BR.md](./README.pt-BR.md).
 
 ## Troubleshooting
 
 - **Calls time out:** is After Effects running with a project open, and is "Allow Scripts to Write Files and Access Network" ON? On macOS also allow your client under System Settings → Privacy & Security → Automation.
+- **After Effects opens by itself:** on Windows, when no `AfterFX.exe` is running and the resident agent is installed, the first call starts After Effects, waits for its agent (about 15 s; up to `AE_MCP_AUTOSTART_TIMEOUT_MS`), hides the window and runs the call. An After Effects that is already open is never touched. The window shows while it boots: hiding it earlier stops the agent from registering. Do not start After Effects minimized for the server — it registers, then crashes about 2.5 minutes later in `RuntimeInstaller.DLL`. If autostart times out, the window stays visible: look for a dialog there (the Safe Mode prompt after a crash, sign-in, update). To show a hidden After Effects again, quit it with `instance.stop`, or set `AE_MCP_HIDDEN=0` before the next start.
 - **`NO_INSTANCE`:** no After Effects could take the call. Instances started with `-m` need the resident agent; with several live and none named, set `AE_MCP_INSTANCE`.
 - **`DIALOG_OPEN`:** After Effects is showing a modal dialog (often hidden). `instance.dialogs` lists them and `instance.dismiss_dialog { id }` cancels one.
 - **"X was not found on this computer":** an outside program is missing; the message names the variable to set.
