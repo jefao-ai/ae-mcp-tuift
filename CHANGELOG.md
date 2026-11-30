@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **After Effects starts by itself, hidden (Windows)**: when a call finds no live agent and no `AfterFX.exe` running, the server starts After Effects (plain launch, no `-m`/`-r`), waits for a fresh heartbeat from the resident agent (`AE_MCP_AUTOSTART_TIMEOUT_MS`, default 120 s), hides its window with `ShowWindow(SW_HIDE)` and sends the call over the pull path. An After Effects that is already running is left alone. A lock in the mailbox keeps two server processes from starting two. `AE_MCP_AUTOSTART=0` turns it off; `AE_MCP_HIDDEN=0` keeps the window visible. The window is hidden only after the agent registers: hiding it earlier keeps the agent from registering, and starting minimized crashed After Effects in `RuntimeInstaller.DLL`.
+- **`instance.start { hidden }`** (Windows, default true, follows `AE_MCP_HIDDEN`): hides the new instance's window once its agent has registered.
+- Lesson `ae-abrir-escondido` in `kit/licoes.jsonl`.
+
 ### Fixed
 
 - **`ae_render_video` on a non-English After Effects**: the render settings and output module templates are now read from the running instance and matched to the requested English name (exact name, known translation, then keyword or codec and bitrate), so aerender no longer fails with "No render settings template was found with the given name" on a Portuguese AE. A name that cannot be matched returns an error listing the valid templates. The chunk folder is created again right before each aerender run.

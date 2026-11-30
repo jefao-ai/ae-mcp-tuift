@@ -79,7 +79,7 @@ npm ci && npm run build        # ou: npm run bundle gera after-effects-mcp-<vers
 claude mcp add after-effects -s user -e AE_MCP_TOOLS=core -- node /caminho/para/dist/index.js
 ```
 
-Requisitos: Node 24+, After Effects 2024–2026 aberto com um projeto e "Allow Scripts to Write Files and Access Network" ligado. `AE_MCP_EXE` aponta para o `AfterFX.exe` fora do lugar padrão; `AE_MCP_ENABLE_EVAL=1` liga o `eval.run` (só se for preciso).
+Requisitos: Node 24+, After Effects 2024–2026 e "Allow Scripts to Write Files and Access Network" ligado. No Windows, com o agente residente instalado (`install-agent`), não precisa abrir o AE: se nenhum `AfterFX.exe` estiver rodando, a primeira chamada abre o After Effects, espera o agente registrar (~15 s) e esconde a janela. `AE_MCP_AUTOSTART=0` desliga; `AE_MCP_HIDDEN=0` deixa a janela visível. Nunca abra o AE minimizado para a ponte (trava em `RuntimeInstaller.DLL` ~2,5 min depois). `AE_MCP_EXE` aponta para o `AfterFX.exe` fora do lugar padrão; `AE_MCP_ENABLE_EVAL=1` liga o `eval.run` (só se for preciso).
 
 ## Testar
 

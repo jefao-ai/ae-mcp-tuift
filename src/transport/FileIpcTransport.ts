@@ -25,12 +25,21 @@ import {
   STALE_RUNTIME_FILE_MS,
   instanceTargetFromEnv,
   requestPathFor,
-  resolveAfterFxPath,
+  resolveBridgeExecutable,
   responsePathFor,
   runtimeDirWarnings,
 } from "../config.js";
+import { agentInstallStatus } from "../agent-install.js";
 import type { AeErrorCode } from "../errors.js";
 import type { AeTransport, EvalRequest, EvalResult } from "./AeTransport.js";
+import {
+  type AutostartDeps,
+  type AutostartSettings,
+  autostartAfterEffects,
+  autostartSettingsFromEnv,
+  defaultAutostartDeps,
+  isAeRunning,
+} from "./autostart.js";
 import { type AeDialog, dialogBlockMessage, dialogHint, scanAeDialogs } from "./dialogs.js";
 import {
   type InstanceInfo,
@@ -82,6 +91,15 @@ export interface FileIpcTransportOptions {
   spawn?: SpawnFn;
   /** Modal-dialog scan; defaults to scanAeDialogs (Windows and macOS). Injectable for tests. */
   scanDialogs?: () => Promise<AeDialog[]>;
+  /**
+   * Start After Effects (hidden) when a call finds no live agent and no
+   * AfterFX.exe running — see transport/autostart.ts. Default: read
+   * AE_MCP_AUTOSTART / AE_MCP_HIDDEN at call time, EXCEPT when `spawn` is
+   * injected (a test), where it is off unless passed explicitly. `false` turns it off.
+   */
+  autostart?: AutostartSettings | false;
+  /** Process/window helpers for autostart; injectable for tests. */
+  autostartDeps?: AutostartDeps;
 }
 
 interface SpawnState {
@@ -162,9 +180,14 @@ export class FileIpcTransport implements AeTransport {
   private readonly instanceOption: string | null | undefined;
   private readonly spawnFn: SpawnFn;
   private readonly scanDialogs: () => Promise<AeDialog[]>;
+  private readonly autostartOption: AutostartSettings | false | undefined;
+  private readonly autostartDeps: AutostartDeps;
 
   constructor(options: FileIpcTransportOptions = {}) {
     this.instanceOption = options.instance;
+    this.autostartOption =
+      options.autostart !== undefined ? options.autostart : options.spawn ? false : undefined;
+    this.autostartDeps = options.autostartDeps ?? defaultAutostartDeps;
     this.spawnFn = options.spawn ?? ((command, args, opts) => nodeSpawn(command, args, opts));
     this.scanDialogs = options.scanDialogs ?? (() => scanAeDialogs());
     try {
@@ -286,7 +309,69 @@ export class FileIpcTransport implements AeTransport {
     if (target.mode === "pull") {
       return this.executePull(request, target.instance, started, timeoutMs);
     }
+    const auto = await this.maybeAutostart(started);
+    if (auto !== null) {
+      if ("failure" in auto) return auto.failure;
+      // The call's own timeout starts once After Effects is up.
+      const res = await this.executePull(request, auto.instance, Date.now(), timeoutMs);
+      return { ...res, logs: [auto.log, ...res.logs], durationMs: Date.now() - started };
+    }
     return this.executePush(request, started, timeoutMs);
+  }
+
+  // --- Autostart: no After Effects at all → start one, hidden, and pull ------
+
+  /**
+   * null = not applicable (autostart off, forced push, AE already running,
+   * agent not installed): fall through to the push path unchanged. Only the
+   * "nothing pinned" mode autostarts — `instance: null` means legacy push.
+   */
+  private async maybeAutostart(
+    started: number,
+  ): Promise<{ instance: InstanceInfo; log: string } | { failure: EvalResult } | null> {
+    if (this.instanceOption !== undefined || this.autostartOption === false) return null;
+    const settings = this.autostartOption ?? autostartSettingsFromEnv();
+    if (!settings.enabled) return null;
+    let exe: string;
+    try {
+      this.afterFxPath ??= resolveBridgeExecutable();
+      exe = this.afterFxPath;
+    } catch {
+      return null; // executePush reports AE_NOT_FOUND
+    }
+    const lockPath = path.join(RUNTIME_DIR, AUTOSTART_LOCK_FILENAME);
+    // Another server process already starting one counts as "not running yet": join it.
+    const starting = await this.fileExists(lockPath);
+    if (!starting && (await isAeRunning(exe, this.autostartDeps))) return null;
+    if (!(await agentInstallStatus()).some((s) => s.installed)) return null;
+
+    process.stderr.write(
+      `mcp-aftereffects: no After Effects running — starting it${settings.hidden ? " hidden" : ""} and waiting for the agent
+`,
+    );
+    const out = await autostartAfterEffects(exe, settings, lockPath, this.autostartDeps);
+    if (!out.ok) {
+      const dialogs = await this.scanDialogs();
+      if (dialogs.length > 0) return { failure: dialogFailure(dialogs, out.message, started) };
+      return {
+        failure: failure("NO_INSTANCE", out.message, {
+          durationMs: Date.now() - started,
+          hint: out.hint,
+        }),
+      };
+    }
+    const how = out.joined
+      ? "joined an After Effects another server process was starting"
+      : `started After Effects automatically in ${Math.round(out.startupMs / 1000)}s` +
+        (settings.hidden
+          ? out.hidden
+            ? " (window hidden)"
+            : " (could not find its window to hide — it stays visible)"
+          : " (visible: AE_MCP_HIDDEN=0)");
+    const log = `${how}; instance ${out.instance.id}`;
+    process.stderr.write(`mcp-aftereffects: ${log}
+`);
+    return { instance: out.instance, log };
   }
 
   // --- Pull: the instance's agent serves its own mailbox ---------------------
@@ -377,7 +462,7 @@ export class FileIpcTransport implements AeTransport {
     timeoutMs: number,
   ): Promise<EvalResult> {
     try {
-      this.afterFxPath ??= resolveAfterFxPath();
+      this.afterFxPath ??= resolveBridgeExecutable();
     } catch (err) {
       return failure("AE_NOT_FOUND", err instanceof Error ? err.message : String(err), {
         durationMs: Date.now() - started,
@@ -850,6 +935,8 @@ function dialogFailure(dialogs: AeDialog[], outcome: string, started: number): E
     dialogs,
   });
 }
+
+const AUTOSTART_LOCK_FILENAME = "autostart.lock";
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

@@ -26,11 +26,11 @@ describe("kit/licoes.jsonl", () => {
       expect(() => new RegExp(l.quando, "i"), l.id).not.toThrow();
       expect(l.licao.length, l.id).toBeGreaterThan(20);
     }
-    expect(ids.size).toBe(58);
+    expect(ids.size).toBe(61);
   });
 
   it("loads through the server's own reader", () => {
-    expect(loadLessons()).toHaveLength(58);
+    expect(loadLessons()).toHaveLength(61);
   });
 
   it("still matches the errors it was written for", () => {
@@ -44,6 +44,9 @@ describe("kit/licoes.jsonl", () => {
     expect(ids("4-Color Gradient nao segue a shape")).toContain("tocomp-4color-gradient");
     expect(ids("Bulge Center em adjustment")).toContain("efeito-ponto-em-adjustment");
     expect(ids("render lento, trecho de 1 s demorando")).toContain("render-trecho-curto");
+    expect(ids("NO_INSTANCE: the launched AfterFX.exe started booting an instance")).toContain(
+      "ae-abrir-escondido",
+    );
   });
 });
 
