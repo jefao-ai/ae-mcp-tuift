@@ -91,6 +91,24 @@ export const doTool = defineTool({
     // documentation: a missing required arg became `null` in the generated
     // ExtendScript and a misspelled key was dropped on the floor — both only
     // observable after a full round trip to AE, if at all.
+    // batch.run: models often guess `commands` / `operations` for `ops`, and
+    // `command` / `op` for each child's `operation`. Accept those spellings
+    // instead of costing a failed round trip and a retry turn.
+    if (op.name === "batch.run" && doArgs.args && typeof doArgs.args === "object") {
+      const a = doArgs.args as Record<string, unknown>;
+      for (const alias of ["commands", "operations", "steps"]) {
+        if (a.ops === undefined && Array.isArray(a[alias])) { a.ops = a[alias]; delete a[alias]; }
+      }
+      if (Array.isArray(a.ops)) {
+        for (const child of a.ops as Array<Record<string, unknown>>) {
+          if (child && typeof child === "object" && child.operation === undefined) {
+            for (const k of ["command", "op", "name"]) {
+              if (typeof child[k] === "string") { child.operation = child[k]; delete child[k]; break; }
+            }
+          }
+        }
+      }
+    }
     const validated = validateOpArgs(op, doArgs.args);
     if (!validated.ok) {
       return errorResult(

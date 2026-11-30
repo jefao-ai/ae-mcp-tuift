@@ -6,8 +6,18 @@
 //   all  (default) every tool.
 //   core           no tool that needs Python, a browser, ffmpeg-only workflows,
 //                  an external reviewer or a documentation folder of your own.
+//   painel         the chat panel's fast path: five tools and instructions with
+//                  an operation cheat sheet, so a direct edit is one batch call.
 
-export type ToolProfile = "core" | "all";
+export type ToolProfile = "core" | "all" | "painel";
+
+/** Tools of the `painel` profile (chat inside the Clube do Motion Kit panel). */
+export const PAINEL_TOOLS: ReadonlySet<string> = new Set([
+  "ae_do",
+  "ae_catalog",
+  "ae_see",
+  "ae_checkpoint",
+]);
 
 /**
  * Tools of the `core` profile: they work with After Effects alone (reading,
@@ -47,10 +57,12 @@ export function toolProfile(env: NodeJS.ProcessEnv = process.env): {
   const raw = env.AE_MCP_TOOLS?.trim().toLowerCase();
   if (!raw || raw === "all") return { profile: "all", invalid: null };
   if (raw === "core") return { profile: "core", invalid: null };
+  if (raw === "painel") return { profile: "painel", invalid: null };
   return { profile: "all", invalid: env.AE_MCP_TOOLS!.trim() };
 }
 
 /** True when `name` is registered under `profile`. */
 export function inProfile(name: string, profile: ToolProfile): boolean {
+  if (profile === "painel") return PAINEL_TOOLS.has(name);
   return profile === "all" || CORE_TOOLS.has(name);
 }

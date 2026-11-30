@@ -159,7 +159,9 @@ export const contextTool = defineTool({
             : target.mode === "push"
               ? { mode: "push" }
               : { mode: "error", message: target.message },
-      instances: instances.map((i) => ({
+      // Only live instances: dead heartbeats piled up to ~40 entries (~4k tokens) per call.
+      staleInstances: instances.filter((i) => !i.alive).length,
+      instances: instances.filter((i) => i.alive).map((i) => ({
         label: instanceLabel(i),
         id: i.id,
         alive: i.alive,

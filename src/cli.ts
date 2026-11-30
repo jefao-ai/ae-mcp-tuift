@@ -11,6 +11,8 @@ import {
   uninstallAgent,
 } from "./agent-install.js";
 import { describeInstance, listInstances } from "./transport/instances.js";
+import { buildPainelInstructions } from "./instructions.js";
+import { PAINEL_TOOLS } from "./tools/profile.js";
 
 export const USAGE = `ae-mcp-tuift — MCP server for Adobe After Effects
 
@@ -21,6 +23,8 @@ export const USAGE = `ae-mcp-tuift — MCP server for Adobe After Effects
   ae-mcp-tuift uninstall-agent     remove it again
   ae-mcp-tuift agent-status        show where the agent is installed and whether it is current
   ae-mcp-tuift instances           list the After Effects instances whose agent is live
+  ae-mcp-tuift painel-instructions print the painel profile's instructions (for agent CLIs that
+                                   do not show MCP server instructions to the model, e.g. Grok)
   ae-mcp-tuift help                this text
 
 Options for install-agent / uninstall-agent / agent-status:
@@ -120,6 +124,11 @@ export async function runCli(
           return 0;
         }
         for (const i of instances) out(`${i.alive ? "live " : "stale"}  ${describeInstance(i)}`);
+        return 0;
+      }
+
+      case "painel-instructions": {
+        out(buildPainelInstructions(PAINEL_TOOLS));
         return 0;
       }
 

@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 const entry = resolve(import.meta.dirname, "..", "dist", "index.js");
 const perTool = process.argv.includes("--per-tool");
 
-for (const profile of ["all", "core"]) {
+for (const profile of ["all", "core", "painel"]) {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [entry],

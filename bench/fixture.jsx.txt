@@ -1,0 +1,21 @@
+var c = app.project.items.addComp("Main", 1080, 1920, 1, 10, 30);
+var bg = c.layers.addSolid([0.06,0.07,0.07], "Fundo", 1080, 1920, 1);
+var cores = [[0.29,0.89,0.6],[0.61,0.61,1],[0.95,0.72,0.29],[0.96,0.2,0.33],[0.3,0.6,0.9],[0.8,0.8,0.8]];
+for (var i = 0; i < 6; i++) {
+  var s = c.layers.addShape(); s.name = "Card " + (i+1);
+  AE.rect(s, [800, 200], [0, 0], {name: "Card", roundness: 32, fill: cores[i]});
+  s.property("Transform").property("Position").setValue([540, 420 + i*240]);
+}
+var t = c.layers.addText("Lançamento"); t.name = "Titulo";
+t.property("Transform").property("Position").setValue([540, 220]);
+var td = t.property("Source Text").value; td.fontSize = 110; td.fillColor = [1,1,1]; t.property("Source Text").setValue(td);
+var e = c.layers.addText("Preço"); e.name = "Preco";
+e.property("Transform").property("Position").setValue([540, 1850]);
+e.property("Transform").property("Opacity").expression = "wiggle(2, 30";
+var x = c.layers.addText("Selo"); x.name = "Layer 12";
+var y = c.layers.addShape(); y.name = "Shape Layer 3";
+AE.ellipse(y, [120,120],[0,0],{fill:[1,1,1]});
+y.property("Transform").property("Position").setValue([900, 220]);
+c.openInViewer && c.openInViewer();
+app.project.save(new File("C:/ae/bench/fixture.aep"));
+return {ok:true, layers:c.numLayers};

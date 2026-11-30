@@ -16,7 +16,7 @@ import { ALL_TOOLS, type AnyTool } from "./tools/index.js";
 import { withLessons } from "./tuift/lessons.js";
 import { docsAvailable } from "./tuift/docs.js";
 import { skillsAvailable } from "./tuift/skills.js";
-import { buildInstructions } from "./instructions.js";
+import { buildInstructions, buildPainelInstructions } from "./instructions.js";
 import { inProfile, toolProfile } from "./tools/profile.js";
 
 // Read the real package version at runtime so the server never self-reports a
@@ -49,7 +49,11 @@ const server = new McpServer(
     name: "ae-mcp-tuift",
     version,
   },
-  { instructions: buildInstructions(new Set(selected.map((t) => t.name))) },
+  {
+    instructions: (profile === "painel" ? buildPainelInstructions : buildInstructions)(
+      new Set(selected.map((t) => t.name)),
+    ),
+  },
 );
 
 /**

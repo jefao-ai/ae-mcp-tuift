@@ -21,6 +21,19 @@ function visibleCategories(): string[] {
   return Array.from(categories).sort();
 }
 
+// Compact form for a category listing: one line per operation with its param
+// signature. The full description and per-param docs come from { operation }.
+// A category dump with full docs cost ~26k characters (layer) per call.
+function firstSentence(text: string): string {
+  const m = text.match(/^[\s\S]*?[.!?](\s|$)/);
+  const one = (m ? m[0] : text).trim();
+  return one.length > 160 ? one.slice(0, 157) + "..." : one;
+}
+function compactOp(op: Operation) {
+  const sig = op.params.map((p) => `${p.name}${p.required ? "" : "?"}:${p.type}`).join(", ");
+  return `${op.name}(${sig})${op.readOnly ? " [read]" : ""} - ${firstSentence(op.description)}`;
+}
+
 function describeOp(op: Operation) {
   return {
     name: op.name,
@@ -134,7 +147,8 @@ export const catalogTool = defineTool({
     }
     return jsonResult({
       category: args.category,
-      operations: ops.map(describeOp),
+      operations: ops.map(compactOp),
+      hint: "Compact list. ae_catalog({ operation }) gives one operation's full docs; call it only when a param is unclear.",
     });
   },
 });
