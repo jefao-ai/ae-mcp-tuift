@@ -159,15 +159,19 @@ export const contextTool = defineTool({
             : target.mode === "push"
               ? { mode: "push" }
               : { mode: "error", message: target.message },
-      instances: instances.map((i) => ({
-        label: instanceLabel(i),
-        id: i.id,
-        alive: i.alive,
-        busy: i.heartbeat?.busy ?? false,
-        project: i.heartbeat?.project ?? null,
-        aeVersion: i.heartbeat?.aeVersion ?? null,
-        lastSeenMsAgo: i.ageMs,
-      })),
+      // Only live instances: dead heartbeats piled up to ~40 entries (~4k tokens) per call.
+      staleInstances: instances.filter((i) => !i.alive).length,
+      instances: instances
+        .filter((i) => i.alive)
+        .map((i) => ({
+          label: instanceLabel(i),
+          id: i.id,
+          alive: i.alive,
+          busy: i.heartbeat?.busy ?? false,
+          project: i.heartbeat?.project ?? null,
+          aeVersion: i.heartbeat?.aeVersion ?? null,
+          lastSeenMsAgo: i.ageMs,
+        })),
     };
     return toMcpResult({ ...result, result: merged });
   },

@@ -138,11 +138,14 @@ describe("ae_catalog", () => {
     expect(r.isError).toBe(false);
     const p = r.structuredContent as {
       category: string;
-      operations: Array<{ name: string }>;
+      operations: string[];
       note?: string;
     };
     expect(p.category).toBe("tuift");
-    expect(p.operations.map((o) => o.name).sort()).toEqual(NAMES.map((n) => `tuift.${n}`).sort());
+    // Compact listing: "name(params) - first sentence".
+    expect(p.operations.map((o) => o.slice(0, o.indexOf("("))).sort()).toEqual(
+      NAMES.map((n) => `tuift.${n}`).sort(),
+    );
     expect(p.note).toBeUndefined();
   });
 });
