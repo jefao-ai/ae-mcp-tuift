@@ -143,7 +143,9 @@ describe("ae_catalog", () => {
     };
     expect(p.category).toBe("tuift");
     // Compact listing: "name(params) - first sentence".
-    expect(p.operations.map((o) => o.slice(0, o.indexOf("("))).sort()).toEqual(NAMES.map((n) => `tuift.${n}`).sort());
+    expect(p.operations.map((o) => o.slice(0, o.indexOf("("))).sort()).toEqual(
+      NAMES.map((n) => `tuift.${n}`).sort(),
+    );
     expect(p.note).toBeUndefined();
   });
 });

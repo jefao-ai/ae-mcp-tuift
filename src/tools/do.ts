@@ -97,13 +97,20 @@ export const doTool = defineTool({
     if (op.name === "batch.run" && doArgs.args && typeof doArgs.args === "object") {
       const a = doArgs.args as Record<string, unknown>;
       for (const alias of ["commands", "operations", "steps"]) {
-        if (a.ops === undefined && Array.isArray(a[alias])) { a.ops = a[alias]; delete a[alias]; }
+        if (a.ops === undefined && Array.isArray(a[alias])) {
+          a.ops = a[alias];
+          delete a[alias];
+        }
       }
       if (Array.isArray(a.ops)) {
         for (const child of a.ops as Array<Record<string, unknown>>) {
           if (child && typeof child === "object" && child.operation === undefined) {
             for (const k of ["command", "op", "name"]) {
-              if (typeof child[k] === "string") { child.operation = child[k]; delete child[k]; break; }
+              if (typeof child[k] === "string") {
+                child.operation = child[k];
+                delete child[k];
+                break;
+              }
             }
           }
         }

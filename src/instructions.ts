@@ -7,11 +7,35 @@ import { listOps } from "./registry.js";
 // instructions so the model does not spend a turn (and ~26k characters) on
 // ae_catalog to learn a signature.
 const COLA = [
-  "comp.info", "layer.info", "comp.sample", "layer.set_props", "layer.create_text", "layer.create_shape",
-  "layer.create_solid", "layer.duplicate", "layer.delete", "layer.set_parent", "property.set", "keyframe.apply",
-  "keyframe.set_easing", "expression.set", "expression.remove", "text.set_content", "effect.add",
-  "effect.set_property", "marker.add_comp", "tuift.mola", "tuift.entrada", "tuift.saida", "tuift.stagger",
-  "tuift.vivo", "tuift.camera_viva", "tuift.curva", "tuift.morph", "tuift.cena", "eval.run",
+  "comp.info",
+  "layer.info",
+  "comp.sample",
+  "layer.set_props",
+  "layer.create_text",
+  "layer.create_shape",
+  "layer.create_solid",
+  "layer.duplicate",
+  "layer.delete",
+  "layer.set_parent",
+  "property.set",
+  "keyframe.apply",
+  "keyframe.set_easing",
+  "expression.set",
+  "expression.remove",
+  "text.set_content",
+  "effect.add",
+  "effect.set_property",
+  "marker.add_comp",
+  "tuift.mola",
+  "tuift.entrada",
+  "tuift.saida",
+  "tuift.stagger",
+  "tuift.vivo",
+  "tuift.camera_viva",
+  "tuift.curva",
+  "tuift.morph",
+  "tuift.cena",
+  "eval.run",
 ];
 
 function colaDeOperacoes(): string {
@@ -32,15 +56,20 @@ export function buildPainelInstructions(tools: ReadonlySet<string>): string {
     "2) Make the WHOLE change in ONE ae_do batch.run {ops:[{operation,args},...]} and end the batch with a read-back child (comp.sample or layer.info with detail:'summary' on the layers you touched). Do not split a request into many calls.",
     "Operations (params, ? = optional): " + colaDeOperacoes() + ".",
     "layer accepts index | name | {id} | 'selected' | 'all' | an array. property is a path array, e.g. ['Transform','Opacity']. Times in seconds, colors RGB 0-1.",
-    "Motion: prefer the house moves tuift.* (mola = spring entrance, entrada/saida = in/out, stagger = cascade, camera_viva/vivo = never-still holds). Use eval.run (ES3 ExtendScript, return a value) only when no operation fits." ,
+    "Motion: prefer the house moves tuift.* (mola = spring entrance, entrada/saida = in/out, stagger = cascade, camera_viva/vivo = never-still holds). Use eval.run (ES3 ExtendScript, return a value) only when no operation fits.",
     "ae_catalog only for an operation not listed above.",
     tools.has("ae_see")
       ? "3) ae_see only when the user asks to look/check, or the result is visual motion you cannot verify from the read-back numbers: one call, count <= 6, thumbWidth 360."
       : "",
-    "Each ae_do call is one undo step." + (tools.has("ae_checkpoint") ? " ae_checkpoint create before deleting layers or restructuring comps." : ""),
+    "Each ae_do call is one undo step." +
+      (tools.has("ae_checkpoint")
+        ? " ae_checkpoint create before deleting layers or restructuring comps."
+        : ""),
     "DIALOG_OPEN -> ae_do instance.dismiss_dialog. After a TIMEOUT, read state before retrying.",
     "Answer the user in Portuguese, 1 to 3 short sentences: what changed.",
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function buildInstructions(tools: ReadonlySet<string>): string {
