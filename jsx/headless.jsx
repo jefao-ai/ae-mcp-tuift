@@ -17,6 +17,8 @@ try {
     if (!agent) return;
     hlog('agente ok, id ' + agent.state.id);
     agent.stop();
+    // STOP velho (de um AE que caiu antes de ler) não pode fechar este AE novo
+    try { if (agent.state.dir) { var velho = new File(agent.state.dir + "/STOP"); if (velho.exists) velho.remove(); } } catch (eStop) { }
     var maxS = 4 * 3600;
     try { var m = parseInt($.getenv("AE_MCP_HEADLESS_MAX_S"), 10); if (m > 0) maxS = m; } catch (e1) { }
     var t0 = new Date().getTime();
